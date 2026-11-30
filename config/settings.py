@@ -14,8 +14,7 @@ load_dotenv(BASE_DIR / ".env")
 
 # Security settings
 
-DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
-
+DEBUG = os.environ.get("DJANGO_DEBUG", "False").lower() == "true"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 
 if not SECRET_KEY:
@@ -168,12 +167,33 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 
 # Email configuration
-# Development: emails will appear in terminal.
-EMAIL_BACKEND = (
-    "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = os.environ.get(
+    "DJANGO_EMAIL_BACKEND",
+    (
+        "django.core.mail.backends.console.EmailBackend"
+        if DEBUG
+        else "django.core.mail.backends.smtp.EmailBackend"
+    ),
 )
 
-DEFAULT_FROM_EMAIL = "noreply@portfolio-builder.local"
+EMAIL_HOST = os.environ.get("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(os.environ.get("EMAIL_PORT", "587"))
+
+EMAIL_USE_TLS = (
+    os.environ.get("EMAIL_USE_TLS", "True").lower() == "true"
+)
+
+EMAIL_USE_SSL = (
+    os.environ.get("EMAIL_USE_SSL", "False").lower() == "true"
+)
+
+EMAIL_HOST_USER = os.environ.get("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")
+
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DEFAULT_FROM_EMAIL",
+    "noreply@portfolio-builder.local",
+)
 
 
 # Session security

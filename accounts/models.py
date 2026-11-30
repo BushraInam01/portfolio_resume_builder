@@ -1,10 +1,17 @@
-
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.db.models.functions import Lower
 
 
 class CustomUserManager(BaseUserManager):
     """Manager for custom user model using email authentication."""
+
+    def normalize_email(self, email):
+        """Normalize the complete email address to lowercase."""
+        if not email:
+            return email
+
+        return super().normalize_email(email).strip().lower()
 
     def create_user(self, email, password=None, **extra_fields):
         if not email:
@@ -51,6 +58,13 @@ class CustomUser(AbstractUser):
 
     objects = CustomUserManager()
 
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                Lower("email"),
+                name="unique_customuser_email_ci"
+            )
+        ]
+
     def __str__(self):
         return self.email
-

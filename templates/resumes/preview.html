@@ -271,7 +271,7 @@
 
             {% elif section.section_type == "contact" %}
 
-                {% if portfolio.location or portfolio.phone or portfolio.website or portfolio.linkedin_url or portfolio.github_url %}
+                {% if portfolio.location or portfolio.phone or portfolio.website or portfolio.linkedin_url or portfolio.github_url or portfolio.show_contact_email and portfolio.contact_email %}
 
                     <section class="resume-section">
 
@@ -285,6 +285,14 @@
 
                             {% if portfolio.phone %}
                                 <div>{{ portfolio.phone }}</div>
+                            {% endif %}
+
+                            {% if portfolio.show_contact_email and portfolio.contact_email %}
+                                <div>
+                                    <a href="mailto:{{ portfolio.contact_email }}">
+                                        {{ portfolio.contact_email }}
+                                    </a>
+                                </div>
                             {% endif %}
 
                             {% if portfolio.website %}

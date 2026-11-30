@@ -1408,10 +1408,17 @@ class SectionOrderingTests(TestCase):
 
         self.assertEqual(response.status_code, 404)
 
+
     def test_public_portfolio_renders_reordered_and_visible_sections(self):
         self.portfolio.is_public = True
         self.portfolio.bio = "This is my portfolio biography."
-        self.portfolio.save(update_fields=["is_public", "bio"])
+        self.portfolio.location = "Bahawalpur, Pakistan"
+        self.portfolio.phone = "+923001234567"
+        self.portfolio.linkedin_url = "https://linkedin.com/in/test-user"
+        self.portfolio.github_url = "https://github.com/test-user"
+        self.portfolio.website = "https://example.com"
+
+        self.portfolio.save()
 
         sections = self.create_sections(self.portfolio)
 
@@ -1439,6 +1446,24 @@ class SectionOrderingTests(TestCase):
 
         self.assertEqual(reorder_response.status_code, 200)
 
+        # Verify contact information is visible initially.
+        public_url = reverse(
+            "portfolios:public_detail",
+            kwargs={"slug": self.portfolio.slug},
+        )
+
+        initial_response = self.client.get(public_url)
+
+        self.assertEqual(initial_response.status_code, 200)
+
+        initial_content = initial_response.content.decode()
+
+        self.assertIn("Bahawalpur, Pakistan", initial_content)
+        self.assertIn("linkedin.com/in/test-user", initial_content)
+        self.assertIn("github.com/test-user", initial_content)
+        self.assertIn("example.com", initial_content)
+        self.assertIn("+923001234567", initial_content)
+
         # Hide Contact section.
         visibility_response = self.client.post(
             reverse(
@@ -1450,24 +1475,103 @@ class SectionOrderingTests(TestCase):
 
         self.assertEqual(visibility_response.status_code, 302)
 
-        # Render the public portfolio.
-        response = self.client.get(
-            reverse(
-                "portfolios:public_detail",
-                kwargs={"slug": self.portfolio.slug},
-            )
-        )
+        # Render public portfolio after hiding Contact.
+        response = self.client.get(public_url)
 
         self.assertEqual(response.status_code, 200)
 
         content = response.content.decode()
 
+        # Verify section ordering.
         education_position = content.index("<h2>Education</h2>")
         about_position = content.index("<h2>About Me</h2>")
 
         self.assertLess(education_position, about_position)
-        self.assertNotIn("<h2>Contact Information</h2>", content)
 
+        # Verify all Contact information is hidden.
+        self.assertNotIn("<h2>Contact Information</h2>", content)
+        self.assertNotIn("Bahawalpur, Pakistan", content)
+        self.assertNotIn("linkedin.com/in/test-user", content)
+        self.assertNotIn("github.com/test-user", content)
+        self.assertNotIn("example.com", content)
+        self.assertNotIn("+923001234567", content)
+
+
+    def test_public_portfolio_shows_professional_email_when_enabled(self):
+        self.portfolio.is_public = True
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = True
+        self.portfolio.save(
+            update_fields=[
+                "is_public",
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        public_url = reverse(
+            "portfolios:public_detail",
+            kwargs={"slug": self.portfolio.slug},
+        )
+
+        response = self.client.get(public_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "professional@example.com")
+        self.assertNotContains(response, "sections@example.com")
+
+    def test_public_portfolio_hides_professional_email_when_disabled(self):
+        self.portfolio.is_public = True
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = False
+        self.portfolio.save(
+            update_fields=[
+                "is_public",
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        public_url = reverse(
+            "portfolios:public_detail",
+            kwargs={"slug": self.portfolio.slug},
+        )
+
+        response = self.client.get(public_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "professional@example.com")
+        self.assertNotContains(response, "sections@example.com")
+
+    def test_public_portfolio_hides_email_when_contact_section_hidden(self):
+        self.portfolio.is_public = True
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = True
+        self.portfolio.save(
+            update_fields=[
+                "is_public",
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        contact_section = PortfolioSection.objects.get(
+            portfolio=self.portfolio,
+            section_type="contact",
+        )
+
+        contact_section.is_visible = False
+        contact_section.save(update_fields=["is_visible"])
+
+        public_url = reverse(
+            "portfolios:public_detail",
+            kwargs={"slug": self.portfolio.slug},
+        )
+
+        response = self.client.get(public_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "professional@example.com")
 
 class PortfolioViewCounterTests(TestCase):
     """Test public portfolio view counting."""

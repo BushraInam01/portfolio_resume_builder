@@ -390,3 +390,105 @@ class ConnectionViewsTests(TestCase):
             connection.status,
             Connection.Status.PENDING,
         )
+    def test_connections_are_paginated(self):
+        for index in range(12):
+            user = User.objects.create_user(
+                email=f"connection{index}@example.com",
+                password="TestPassword123!",
+            )
+            Portfolio.objects.create(
+                user=user,
+                title=f"Connection {index}",
+                slug=f"connection-{index}",
+                is_public=True,
+            )
+            Connection.objects.create(
+                requester=self.user1,
+                receiver=user,
+                status=Connection.Status.ACCEPTED,
+            )
+
+        self.login_user(self.user1)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.context["connections"]), 10)
+        self.assertEqual(response.context["paginator"].num_pages, 2)
+
+    def test_received_requests_are_paginated(self):
+        for index in range(12):
+            user = User.objects.create_user(
+                email=f"sender{index}@example.com",
+                password="TestPassword123!",
+            )
+            Portfolio.objects.create(
+                user=user,
+                title=f"Sender {index}",
+                slug=f"sender-{index}",
+                is_public=True,
+            )
+            Connection.objects.create(
+                requester=user,
+                receiver=self.user1,
+            )
+
+        self.login_user(self.user1)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(len(response.context["received_requests"]), 10)
+        self.assertEqual(
+            response.context["received_requests"].paginator.num_pages,
+            2,
+        )
+
+    def test_sent_requests_are_paginated(self):
+        for index in range(12):
+            user = User.objects.create_user(
+                email=f"receiver{index}@example.com",
+                password="TestPassword123!",
+            )
+            Portfolio.objects.create(
+                user=user,
+                title=f"Receiver {index}",
+                slug=f"receiver-{index}",
+                is_public=True,
+            )
+            Connection.objects.create(
+                requester=self.user1,
+                receiver=user,
+            )
+
+        self.login_user(self.user1)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(len(response.context["sent_requests"]), 10)
+        self.assertEqual(
+            response.context["sent_requests"].paginator.num_pages,
+            2,
+        )
+
+    def test_discoverable_users_are_paginated(self):
+        for index in range(12):
+            user = User.objects.create_user(
+                email=f"discover{index}@example.com",
+                password="TestPassword123!",
+            )
+            Portfolio.objects.create(
+                user=user,
+                title=f"Discover {index}",
+                slug=f"discover-{index}",
+                is_public=True,
+            )
+
+        self.login_user(self.user1)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(len(response.context["discoverable_users"]), 10)
+        self.assertEqual(
+            response.context["discoverable_users"].paginator.num_pages,
+            2,
+        )

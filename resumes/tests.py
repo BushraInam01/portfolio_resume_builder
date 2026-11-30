@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from portfolios.models import Education, Portfolio
+from portfolios.models import Education, Portfolio, PortfolioSection
 
 User = get_user_model()
 
@@ -101,11 +101,39 @@ class ResumeViewsTests(TestCase):
             "#FF5733",
         )
 
+    def test_contact_email_and_visibility_are_saved(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(
+            reverse("resumes:customize"),
+            {
+                "resume_theme": "modern",
+                "accent_color": "#2563EB",
+                "contact_email": "professional@example.com",
+                "show_contact_email": "on",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("resumes:customize"),
+        )
+
+        self.portfolio.refresh_from_db()
+
+        self.assertEqual(
+            self.portfolio.contact_email,
+            "professional@example.com",
+        )
+
+        self.assertTrue(
+            self.portfolio.show_contact_email,
+        )
+
     def test_preview_shows_own_portfolio(self):
         self.portfolio.bio = "Learning Django development."
         self.portfolio.save(update_fields=["bio"])
 
-        # Default sections are created automatically by the signal.
         Education.objects.create(
             portfolio=self.portfolio,
             institution="Virtual University of Pakistan",
@@ -141,6 +169,88 @@ class ResumeViewsTests(TestCase):
         self.assertContains(
             response,
             "Virtual University of Pakistan",
+        )
+
+    def test_preview_shows_professional_email_when_enabled(self):
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = True
+        self.portfolio.save(
+            update_fields=[
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("resumes:preview")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "professional@example.com",
+        )
+
+    def test_preview_hides_professional_email_when_disabled(self):
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = False
+        self.portfolio.save(
+            update_fields=[
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("resumes:preview")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertNotContains(
+            response,
+            "professional@example.com",
+        )
+
+        self.assertNotContains(
+            response,
+            "resumeuser@example.com",
+        )
+
+    def test_preview_hides_contact_email_when_contact_section_hidden(self):
+        self.portfolio.contact_email = "professional@example.com"
+        self.portfolio.show_contact_email = True
+        self.portfolio.save(
+            update_fields=[
+                "contact_email",
+                "show_contact_email",
+            ]
+        )
+
+        contact_section = PortfolioSection.objects.get(
+            portfolio=self.portfolio,
+            section_type="contact",
+        )
+
+        contact_section.is_visible = False
+        contact_section.save(update_fields=["is_visible"])
+
+        self.client.force_login(self.user)
+
+        response = self.client.get(
+            reverse("resumes:preview")
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertNotContains(
+            response,
+            "professional@example.com",
         )
 
     def test_pdf_download_returns_pdf_attachment(self):

@@ -53,6 +53,14 @@ class Portfolio(models.Model):
         blank=True,
     )
 
+    contact_email = models.EmailField(
+        blank=True,
+    )
+
+    show_contact_email = models.BooleanField(
+        default=False,
+    )
+
     website = models.URLField(
         blank=True,
     )

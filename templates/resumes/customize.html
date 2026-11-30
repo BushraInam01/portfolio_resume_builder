@@ -1,4 +1,3 @@
-
 {% extends "portfolios/base.html" %}
 
 {% block title %}Customize Resume{% endblock %}
@@ -7,7 +6,7 @@
 <div class="container">
     <div class="page-header">
         <h1>Resume Customization</h1>
-        <p>Personalize your resume by selecting a theme and accent color.</p>
+        <p>Personalize your resume design and professional contact details.</p>
     </div>
 
     <div class="form-container">
@@ -20,37 +19,32 @@
                 </div>
             {% endif %}
 
-            <div class="form-group">
-                <label for="{{ form.resume_theme.id_for_label }}">
-                    {{ form.resume_theme.label }}
-                </label>
+            {% for field in form %}
+                <div class="form-group">
 
-                {{ form.resume_theme }}
+                    {% if field.field.widget.input_type == "checkbox" %}
+                        <label for="{{ field.id_for_label }}">
+                            {{ field }}
+                            {{ field.label }}
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}">
+                            {{ field.label }}
+                        </label>
 
-                {% if form.resume_theme.help_text %}
-                    <small>{{ form.resume_theme.help_text }}</small>
-                {% endif %}
+                        {{ field }}
+                    {% endif %}
 
-                {% for error in form.resume_theme.errors %}
-                    <p class="field-error">{{ error }}</p>
-                {% endfor %}
-            </div>
+                    {% if field.help_text %}
+                        <small>{{ field.help_text }}</small>
+                    {% endif %}
 
-            <div class="form-group">
-                <label for="{{ form.accent_color.id_for_label }}">
-                    {{ form.accent_color.label }}
-                </label>
+                    {% for error in field.errors %}
+                        <p class="field-error">{{ error }}</p>
+                    {% endfor %}
 
-                {{ form.accent_color }}
-
-                {% if form.accent_color.help_text %}
-                    <small>{{ form.accent_color.help_text }}</small>
-                {% endif %}
-
-                {% for error in form.accent_color.errors %}
-                    <p class="field-error">{{ error }}</p>
-                {% endfor %}
-            </div>
+                </div>
+            {% endfor %}
 
             <div class="form-actions">
                 <button type="submit" class="btn btn-primary">

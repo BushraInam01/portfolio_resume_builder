@@ -44,7 +44,7 @@ class RegistrationForm(forms.ModelForm):
     def clean_email(self):
         email = User.objects.normalize_email(
             self.cleaned_data["email"]
-        ).lower()
+        )
 
         if User.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError(
@@ -66,8 +66,17 @@ class RegistrationForm(forms.ModelForm):
                     "Passwords do not match."
                 )
             else:
+                candidate_user = User(
+                    email=cleaned_data.get("email", ""),
+                    first_name=cleaned_data.get("first_name", ""),
+                    last_name=cleaned_data.get("last_name", ""),
+                )
+
                 try:
-                    validate_password(password1)
+                    validate_password(
+                        password1,
+                        user=candidate_user,
+                    )
                 except ValidationError as error:
                     self.add_error("password1", error)
 
@@ -78,7 +87,7 @@ class RegistrationForm(forms.ModelForm):
 
         user.email = User.objects.normalize_email(
             user.email
-        ).lower()
+        )
 
         user.set_password(self.cleaned_data["password1"])
 

@@ -1,3 +1,4 @@
+from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -57,12 +58,59 @@ class RegistrationTests(AuthenticationTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertContains(
             response,
             "An account with this email already exists.",
         )
 
         self.assertEqual(User.objects.count(), 1)
+
+    def test_mixed_case_duplicate_email_registration_is_rejected(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "email": "EXISTING@EXAMPLE.COM",
+                "first_name": "Duplicate",
+                "last_name": "User",
+                "password1": "New!SecurePass2026",
+                "password2": "New!SecurePass2026",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "An account with this email already exists.",
+        )
+
+        self.assertEqual(User.objects.count(), 1)
+
+    def test_password_similar_to_email_is_rejected(self):
+        response = self.client.post(
+            reverse("accounts:register"),
+            {
+                "email": "similar@example.com",
+                "first_name": "Test",
+                "last_name": "User",
+                "password1": "similar@example.com!123",
+                "password2": "similar@example.com!123",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.assertContains(
+            response,
+            "The password is too similar to the email.",
+        )
+
+        self.assertFalse(
+            User.objects.filter(
+                email="similar@example.com"
+            ).exists()
+        )
 
     def test_password_mismatch_is_rejected(self):
         response = self.client.post(
@@ -77,6 +125,7 @@ class RegistrationTests(AuthenticationTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertFalse(
             User.objects.filter(
                 email="mismatch@example.com"
@@ -99,6 +148,20 @@ class LoginTests(AuthenticationTestCase):
             reverse("accounts:dashboard"),
         )
 
+    def test_user_can_login_with_uppercase_email(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "username": "EXISTING@EXAMPLE.COM",
+                "password": "Existing!SecurePass2026",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("accounts:dashboard"),
+        )
+
     def test_invalid_credentials_are_rejected(self):
         response = self.client.post(
             reverse("accounts:login"),
@@ -109,6 +172,7 @@ class LoginTests(AuthenticationTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+
         self.assertNotIn(
             "_auth_user_id",
             self.client.session,
@@ -134,7 +198,11 @@ class DashboardAccessTests(AuthenticationTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "existing@example.com")
+
+        self.assertContains(
+            response,
+            "existing@example.com",
+        )
 
 
 class LogoutTests(AuthenticationTestCase):
@@ -204,3 +272,27 @@ class PasswordResetTests(AuthenticationTestCase):
             mail.outbox[0].subject,
         )
 
+
+class EmailNormalizationTests(TestCase):
+    def test_create_user_normalizes_email(self):
+        user = User.objects.create_user(
+            email="Bushra@GMAIL.COM",
+            password="Secure!Password2026",
+        )
+
+        self.assertEqual(
+            user.email,
+            "bushra@gmail.com",
+        )
+
+    def test_database_rejects_case_insensitive_duplicate_email(self):
+        User.objects.create_user(
+            email="test@example.com",
+            password="Secure!Password2026",
+        )
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                User.objects.create(
+                    email="TEST@EXAMPLE.COM",
+                )

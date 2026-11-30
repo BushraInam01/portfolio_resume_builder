@@ -1,4 +1,3 @@
-
 from django import forms
 
 from .models import (
@@ -9,11 +8,13 @@ from .models import (
     Skill,
 )
 
+
 class PortfolioForm(forms.ModelForm):
     """Form for creating and updating a portfolio."""
 
     class Meta:
         model = Portfolio
+
         fields = (
             "title",
             "slug",
@@ -22,6 +23,8 @@ class PortfolioForm(forms.ModelForm):
             "bio",
             "location",
             "phone",
+            "contact_email",
+            "show_contact_email",
             "website",
             "linkedin_url",
             "github_url",
@@ -33,8 +36,25 @@ class PortfolioForm(forms.ModelForm):
             "bio": forms.Textarea(attrs={"rows": 5}),
         }
 
+        labels = {
+            "contact_email": "Professional Contact Email",
+            "show_contact_email": "Show Contact Email Publicly",
+        }
+
+        help_texts = {
+            "contact_email": (
+                "Enter an email address for professional contact. "
+                "This is separate from your login email."
+            ),
+            "show_contact_email": (
+                "Enable this option to display your contact email "
+                "on your public portfolio and resume."
+            ),
+        }
+
+
 class EducationForm(forms.ModelForm):
-    """Form for adding and updating education records."""
+    """Form for adding and updating education."""
 
     class Meta:
         model = Education
@@ -72,6 +92,7 @@ class EducationForm(forms.ModelForm):
             )
 
         return cleaned_data
+
 
 class ExperienceForm(forms.ModelForm):
     """Form for adding and updating work experience."""
@@ -113,6 +134,7 @@ class ExperienceForm(forms.ModelForm):
 
         return cleaned_data
 
+
 class ProjectForm(forms.ModelForm):
     """Form for adding and updating projects."""
 
@@ -145,6 +167,7 @@ class ProjectForm(forms.ModelForm):
             )
 
         return cleaned_data
+
 
 class SkillForm(forms.ModelForm):
     """Form for adding and updating portfolio skills."""
