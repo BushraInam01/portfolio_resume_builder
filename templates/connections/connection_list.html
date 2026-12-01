@@ -15,9 +15,9 @@
     {% for connection in connections %}
         <div class="connection-item">
             {% if connection.requester == request.user %}
-                <strong>{{ connection.receiver.portfolio.full_name|default:connection.receiver.email }}</strong>
+                <strong>{{ connection.receiver.portfolio.full_name|default:connection.receiver.portfolio.title|default:"Member" }}</strong>
             {% else %}
-                <strong>{{ connection.requester.portfolio.full_name|default:connection.requester.email }}</strong>
+                <strong>{{ connection.requester.portfolio.full_name|default:connection.requester.portfolio.title|default:"Member" }}</strong>
             {% endif %}
 
             <form method="post"
@@ -50,7 +50,7 @@
 
     {% for connection in received_requests %}
         <div class="connection-item">
-            <strong>{{ connection.requester.portfolio.full_name|default:connection.requester.email }}</strong>
+            <strong>{{ connection.requester.portfolio.full_name|default:connection.requester.portfolio.title|default:"Member" }}</strong>
 
             <form method="post"
                   action="{% url 'connections:request_action' connection.id 'accept' %}">
@@ -88,7 +88,7 @@
 
     {% for connection in sent_requests %}
         <div class="connection-item">
-            <strong>{{ connection.receiver.portfolio.full_name|default:connection.receiver.email }}</strong>
+            <strong>{{ connection.receiver.portfolio.full_name|default:connection.receiver.portfolio.title|default:"Member" }}</strong>
 
             <form method="post"
                   action="{% url 'connections:request_action' connection.id 'cancel' %}">
@@ -120,7 +120,7 @@
 
     {% for user in discoverable_users %}
         <div class="connection-item">
-            <strong>{{ user.portfolio.full_name|default:user.email }}</strong>
+            <strong>{{ user.portfolio.full_name|default:user.portfolio.title|default:"Member" }}</strong>
             <p>{{ user.portfolio.professional_title }}</p>
 
             <form method="post"

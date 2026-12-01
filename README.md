@@ -1,4 +1,3 @@
-
 # Portfolio & Resume Builder
 
 A Django-based web application that allows users to create, customize, manage, and share professional portfolios and resumes.
@@ -11,6 +10,7 @@ Users can build their professional profiles, manage education and work experienc
 - Custom email-based user authentication
 - User registration and login
 - Case-insensitive email login
+- Case-insensitive email uniqueness validation
 - Logout functionality
 - Password change and password reset
 - Protected user dashboards
@@ -57,7 +57,7 @@ Users can build their professional profiles, manage education and work experienc
 ### Portfolio Analytics
 - Portfolio view counter
 - Dashboard analytics
-- Owner visits excluded from portfolio view counts
+- Owner visits excluded from public portfolio view counts
 
 ## Technologies Used
 
@@ -74,6 +74,8 @@ Users can build their professional profiles, manage education and work experienc
 - WeasyPrint
 - django-colorfield
 - Pillow
+- python-dotenv
+- SMTP Email Configuration
 
 ## Project Structure
 
@@ -81,6 +83,9 @@ Users can build their professional profiles, manage education and work experienc
 portfolio_resume_builder/
 │
 ├── accounts/
+│   ├── migrations/
+│   └── ...
+│
 ├── connections/
 ├── endorsements/
 ├── portfolios/
@@ -93,6 +98,7 @@ portfolio_resume_builder/
 │   ├── connections/
 │   └── resumes/
 │
+├── static/
 ├── manage.py
 ├── requirements.txt
 ├── .env.example
@@ -142,33 +148,85 @@ pip install -r requirements.txt
 
 ### 7. Configure Environment Variables
 
-Set the Django environment variables before running the project.
+Copy the example environment file:
 
 ```bash
-export DJANGO_SECRET_KEY="your-secure-secret-key"
-export DJANGO_DEBUG=True
-export DJANGO_ALLOWED_HOSTS="localhost,127.0.0.1"
+cp .env.example .env
 ```
 
-Generate a secure secret key using:
+Generate a secure Django secret key:
 
 ```bash
 python3 -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 ```
 
-### 8. Apply Migrations
+Open `.env` and configure your environment variables.
+
+#### Local Development Configuration
+
+For local development, use:
+
+```env
+DJANGO_SECRET_KEY=your-development-secret-key
+DJANGO_DEBUG=True
+DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
+DJANGO_EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
+```
+
+With the console email backend, emails are displayed in the terminal instead of being sent through an SMTP server.
+
+#### Production Configuration
+
+For production, use:
+
+```env
+DJANGO_SECRET_KEY=your-secure-production-secret-key
+DJANGO_DEBUG=False
+DJANGO_ALLOWED_HOSTS=your-domain.com
+```
+
+Do not configure the console email backend in production.
+
+When `DJANGO_DEBUG=False` and no custom `DJANGO_EMAIL_BACKEND` is provided, the project uses Django's SMTP email backend by default.
+
+### 8. Configure SMTP Email
+
+For production email delivery, add the following settings to `.env`:
+
+```env
+EMAIL_HOST=your-smtp-host
+EMAIL_PORT=587
+EMAIL_USE_TLS=True
+EMAIL_USE_SSL=False
+EMAIL_HOST_USER=your-email@example.com
+EMAIL_HOST_PASSWORD=your-email-app-password
+DEFAULT_FROM_EMAIL=your-email@example.com
+```
+
+Replace the example values with the SMTP configuration provided by your email service provider.
+
+**Important:**
+- Use valid SMTP credentials.
+- Some email providers require an app password instead of your regular account password.
+- Keep SMTP credentials private.
+- Never commit your `.env` file to Git.
+- Do not use placeholder SMTP credentials in production.
+
+SMTP configuration is used for email delivery, including password-reset emails.
+
+### 9. Apply Database Migrations
 
 ```bash
 python3 manage.py migrate
 ```
 
-### 9. Create a Superuser
+### 10. Create a Superuser
 
 ```bash
 python3 manage.py createsuperuser
 ```
 
-### 10. Run the Development Server
+### 11. Run the Development Server
 
 ```bash
 python3 manage.py runserver
@@ -186,7 +244,23 @@ Run the complete test suite:
 python3 manage.py test
 ```
 
-**Latest verification: 113 tests passed successfully.**
+Run account authentication tests:
+
+```bash
+python3 manage.py test accounts.tests
+```
+
+Run email migration upgrade tests:
+
+```bash
+python3 manage.py test accounts.test_migrations
+```
+
+Run connection tests:
+
+```bash
+python3 manage.py test connections
+```
 
 Additional project checks:
 
@@ -200,12 +274,25 @@ Check migration consistency:
 python3 manage.py makemigrations --check --dry-run
 ```
 
+## Database Migration Notes
+
+The project includes case-insensitive email uniqueness and normalization for existing user accounts.
+
+During migration:
+- Existing email addresses are normalized to lowercase.
+- Case-insensitive duplicate email addresses are detected.
+- If duplicate accounts are found, the migration stops with an explanatory error.
+- Administrators must assign distinct, verified email addresses to affected accounts before retrying the migration.
+- Existing accounts are not automatically deleted or merged.
+
 ## Security
 
 Security considerations implemented in this project include:
 
 - Custom email-based authentication
 - Case-insensitive email login
+- Case-insensitive email uniqueness validation
+- Existing email normalization through database migrations
 - Login-required access to protected views
 - Portfolio ownership validation
 - Owner-scoped data access
@@ -215,14 +302,16 @@ Security considerations implemented in this project include:
 - Secure session cookie settings
 - Environment-based secret key configuration
 - Production-oriented HTTPS security settings
+- Environment variables for SMTP credentials
+- Exclusion of sensitive environment files from version control
 
 ## Future Improvements
 
-- Email notifications using SMTP
 - Login rate limiting
 - Production database configuration
 - Deployment and hosting
 - Additional portfolio themes
+- Enhanced portfolio analytics
 
 ---
 

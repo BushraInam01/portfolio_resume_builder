@@ -470,6 +470,24 @@ class ConnectionViewsTests(TestCase):
             2,
         )
 
+    def test_discover_people_does_not_expose_login_email(self):
+        self.portfolio2.full_name = ""
+        self.portfolio2.title = "Member Display Title"
+        self.portfolio2.contact_email = "private@example.com"
+        self.portfolio2.show_contact_email = False
+        self.portfolio2.phone = "03001234567"
+        self.portfolio2.save()
+
+        self.login_user(self.user1)
+
+        response = self.client.get(self.list_url)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Member Display Title")
+        self.assertNotContains(response, self.user2.email)
+        self.assertNotContains(response, "private@example.com")
+        self.assertNotContains(response, "03001234567")
+
     def test_discoverable_users_are_paginated(self):
         for index in range(12):
             user = User.objects.create_user(
